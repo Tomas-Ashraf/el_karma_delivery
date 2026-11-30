@@ -1,0 +1,16 @@
+import 'package:el_karma_delivery/core/utils/styles.dart';
+import 'package:flutter/widgets.dart';
+
+class SectionTitleWidget extends StatelessWidget {
+  const SectionTitleWidget(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: Styles.textStyle16.copyWith(fontWeight: FontWeight.bold),
+    );
+  }
+}

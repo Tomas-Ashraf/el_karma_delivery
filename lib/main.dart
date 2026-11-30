@@ -1,0 +1,61 @@
+import 'package:el_karma_delivery/core/utils/app_localization/app_localizations.dart';
+import 'package:el_karma_delivery/core/utils/app_router.dart';
+import 'package:el_karma_delivery/core/utils/app_theme/app_theme.dart';
+import 'package:el_karma_delivery/features/dashboard_view/manager/cubit/dashboard_cubit.dart';
+import 'package:el_karma_delivery/features/login_view/manager/login_cubit/cubit/auth_cubit.dart';
+import 'package:el_karma_delivery/features/no_internet_view/manager/cubit/connection_cubit.dart';
+import 'package:el_karma_delivery/features/no_internet_view/presentation/view_model/connection_wrapper.dart';
+import 'package:el_karma_delivery/features/reset_pass_view/manager/cubit/reset_pass_cubit.dart';
+import 'package:el_karma_delivery/features/settings_view/manager/cubit/app_settings_cubit.dart';
+import 'package:el_karma_delivery/features/settings_view/manager/cubit/app_settings_state.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  final appSettingsCubit = await AppSettingsCubit.load();
+  runApp(MyApp(appSettingsCubit: appSettingsCubit));
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key, required this.appSettingsCubit});
+
+  final AppSettingsCubit appSettingsCubit;
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: appSettingsCubit),
+        BlocProvider(create: (_) => ConnectionCubit()),
+        BlocProvider(create: (_) => AuthCubit()),
+        BlocProvider(create: (_) => DashboardCubit()),
+        BlocProvider(create: (_) => ResetPassCubit()),
+      ],
+      child: BlocBuilder<AppSettingsCubit, AppSettingsState>(
+        builder: (context, settings) {
+          return MaterialApp.router(
+            debugShowCheckedModeBanner: false,
+            title: 'El-Karma PH',
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: settings.themeMode,
+            locale: settings.locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            builder: (context, child) => ConnectionWrapper(child: child),
+            routerConfig: AppRouter.router,
+          );
+        },
+      ),
+    );
+  }
+}
