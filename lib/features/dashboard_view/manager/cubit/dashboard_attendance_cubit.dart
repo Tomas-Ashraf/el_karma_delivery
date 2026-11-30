@@ -1,4 +1,4 @@
-// ignore_for_file: unused_local_variable
+// ignore_for_file: unused_field, unused_local_variable
 
 import 'dart:developer' show log;
 
@@ -24,10 +24,10 @@ class DashboardAttendanceCubit extends Cubit<DashboardAttendanceState> {
       final from = DateTime(now.year, now.month, now.day - 1);
       final to = DateTime(now.year, now.month, now.day + 1);
 
-      final first = await Future.wait<Object>([
-        _repo.getEmployees(),
-        _repo.getSettings(),
-      ]);
+      // final first = await Future.wait<Object>([
+      //   _repo.getEmployees(),
+      //   _repo.getSettings(),
+      // ]);
       // final employees = first[0] as List<EmployeeModel>;
       // final settings = first[1] as AttendanceSettings;
 

@@ -1,53 +1,57 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:el_karma_delivery/constants.dart';
-import 'package:el_karma_delivery/features/orders_recording_view/models/employee_model.dart';
-import 'package:el_karma_delivery/features/orders_recording_view/repos/employees_repo.dart';
-import 'package:el_karma_delivery/features/settings_view/manager/repo/attendance_settings_repo.dart';
-import 'package:el_karma_delivery/features/settings_view/models/attendance_settings.dart';
+import 'package:el_karma_delivery/features/current_orders_view/models/order_item.dart';
+import 'package:el_karma_delivery/features/dashboard_view/models/dashboard_models.dart';
 
 class DashboardRepo {
-  DashboardRepo({
-    FirebaseFirestore? firestore,
-    EmployeesRepo? employeesRepo,
-    AttendanceSettingsRepo? settingsRepo,
-  }) : _db = firestore ?? FirebaseFirestore.instance,
-       _employeesRepo = employeesRepo ?? EmployeesRepo(),
-       _settingsRepo = settingsRepo ?? AttendanceSettingsRepo();
+  DashboardRepo({FirebaseFirestore? firestore})
+    : _db = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _db;
-  final EmployeesRepo _employeesRepo;
-  final AttendanceSettingsRepo _settingsRepo;
 
-  Future<List<EmployeeModel>> getEmployees() => _employeesRepo.getEmployees();
+  Stream<DashboardData> watch() {
+    return _db
+        .collection(kCurrentOrdersCollection)
+        .orderBy('created_at', descending: true)
+        .snapshots()
+        .asyncMap((snapshot) async {
+          final now = DateTime.now();
+          final start = DateTime(now.year, now.month, now.day);
+          final end = DateTime(now.year, now.month, now.day + 1);
 
-  Future<AttendanceSettings> getSettings() => _settingsRepo.getSettings();
+          final current = [
+            for (final doc in snapshot.docs)
+              OrderItem.fromDocument(doc.id, doc.data()),
+          ];
 
-  Future<Map<int, List<DateTime>>> getPunches({
-    required Iterable<int> deviceIds,
-    required DateTime from,
-    required DateTime to,
-  }) async {
-    final entries = await Future.wait(
-      deviceIds.toSet().map((id) async {
-        final snapshot = await _db
-            .collection(kRawLogsCollection)
-            .doc('$id')
-            .collection(kPunchesCollection)
-            .where(
-              kPunchTimestampField,
-              isGreaterThanOrEqualTo: Timestamp.fromDate(from),
-            )
-            .where(kPunchTimestampField, isLessThan: Timestamp.fromDate(to))
-            .get();
+          final finished = _db.collection(kFinishedOrdersCollection);
+          final counts = await Future.wait([
+            finished
+                .where(
+                  'created_at',
+                  isGreaterThanOrEqualTo: Timestamp.fromDate(start),
+                )
+                .count()
+                .get(),
+            finished
+                .where(
+                  'finished_at',
+                  isGreaterThanOrEqualTo: Timestamp.fromDate(start),
+                )
+                .where('finished_at', isLessThan: Timestamp.fromDate(end))
+                .count()
+                .get(),
+          ]);
 
-        final times = <DateTime>[];
-        for (final doc in snapshot.docs) {
-          final time = doc.data()[kPunchTimestampField];
-          if (time is Timestamp) times.add(time.toDate());
-        }
-        return MapEntry(id, times);
-      }),
-    );
-    return Map.fromEntries(entries);
+          final createdCurrent = current
+              .where((o) => !o.createdAt.isBefore(start))
+              .length;
+
+          return DashboardData(
+            createdToday: createdCurrent + (counts[0].count ?? 0),
+            finishedToday: counts[1].count ?? 0,
+            currentOrders: current,
+          );
+        });
   }
 }
