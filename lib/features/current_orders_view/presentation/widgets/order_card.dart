@@ -11,13 +11,14 @@ class OrderCard extends StatelessWidget {
     required this.order,
     required this.onSuccess,
     required this.onFailed,
+    required this.onDelete,
     this.busy = false,
   });
 
   final OrderItem order;
   final VoidCallback onSuccess;
   final VoidCallback onFailed;
-
+  final VoidCallback onDelete;
   final bool busy;
 
   @override
@@ -119,6 +120,16 @@ class OrderCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               _StatusChip(status: order.status),
+              IconButton(
+                onPressed: busy ? null : onDelete,
+                tooltip: context.tr('common.delete'),
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  size: 22,
+                  color: kDeductionColor,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),

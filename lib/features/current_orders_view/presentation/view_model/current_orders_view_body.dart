@@ -105,6 +105,21 @@ class _CurrentOrdersViewBodyState extends State<CurrentOrdersViewBody> {
     _snack(messenger, context.tr(error ?? 'orders.completed'), error == null);
   }
 
+  Future<void> _onDelete(BuildContext context, OrderItem order) async {
+    final cubit = context.read<CurrentOrdersCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    final confirmed = await showDeleteOrderDialog(
+      context,
+      reference: order.reference,
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    final error = await cubit.deleteOrder(order);
+    if (!context.mounted) return;
+    _snack(messenger, context.tr(error ?? 'orders.deleted'), error == null);
+  }
+
   @override
   Widget build(BuildContext context) {
     final screenSize = MediaQuery.of(context).size;
@@ -139,7 +154,7 @@ class _CurrentOrdersViewBodyState extends State<CurrentOrdersViewBody> {
                           const SizedBox(height: 8),
                           TextButton(
                             onPressed: () =>
-                                context.read<CurrentOrdersCubit>().load(),
+                                context.read<CurrentOrdersCubit>().start(),
                             child: Text(context.tr('common.retry')),
                           ),
                         ],
@@ -186,9 +201,8 @@ class _CurrentOrdersViewBodyState extends State<CurrentOrdersViewBody> {
                     const SizedBox(height: 12),
                     Expanded(
                       child: RefreshIndicator(
-                        onRefresh: () => context
-                            .read<CurrentOrdersCubit>()
-                            .load(silent: true),
+                        onRefresh: () async =>
+                            context.read<CurrentOrdersCubit>().start(),
                         child: ListView.separated(
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.only(bottom: 8),
@@ -202,6 +216,7 @@ class _CurrentOrdersViewBodyState extends State<CurrentOrdersViewBody> {
                               busy: state.processingIds.contains(order.id),
                               onSuccess: () => _onSuccess(context, order),
                               onFailed: () => _onFailed(context, order),
+                              onDelete: () => _onDelete(context, order),
                             );
                           },
                         ),
