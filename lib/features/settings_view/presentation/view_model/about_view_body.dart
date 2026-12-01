@@ -17,15 +17,9 @@ class AboutViewBody extends StatelessWidget {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
 
     final features = <(IconData, String)>[
-      (Icons.people_alt_outlined, context.tr('drawer.employees')),
-      (Icons.fingerprint_rounded, context.tr('drawer.attendance')),
-      (
-        Icons.calendar_today_outlined,
-        context.tr('drawer.attendance_exception'),
-      ),
-      (Icons.payments_outlined, context.tr('drawer.count_salary')),
+      (Icons.shopping_cart_outlined, context.tr('drawer.Orders_recording')),
       (Icons.motorcycle_rounded, context.tr('drawer.current_orders')),
-      (Icons.sticky_note_2_outlined, context.tr('drawer.notes_records')),
+      (Icons.task_alt_outlined, context.tr('drawer.finished_orders')),
     ];
 
     return SafeArea(
