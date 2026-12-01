@@ -51,6 +51,35 @@ Future<double?> showReturnedAmountDialog(
   );
 }
 
+Future<bool?> showDeleteOrderDialog(
+  BuildContext context, {
+  required String reference,
+}) {
+  return showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: Theme.of(ctx).colorScheme.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      title: Text(ctx.tr('orders.delete_title'), style: _titleStyle),
+      content: Text(
+        ctx.tr('orders.delete_message', args: {'reference': reference}),
+        style: Styles.textStyle14,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: Text(ctx.tr('common.cancel')),
+        ),
+        ElevatedButton(
+          onPressed: () => Navigator.of(ctx).pop(true),
+          style: _primary(kDeductionColor),
+          child: Text(ctx.tr('common.delete')),
+        ),
+      ],
+    ),
+  );
+}
+
 class _ReturnedAmountDialog extends StatefulWidget {
   const _ReturnedAmountDialog({this.initial});
   final String? initial;

@@ -66,4 +66,21 @@ class CurrentOrdersRepo {
       tx.delete(currentRef);
     });
   }
+
+  /// Stream بيتحدث لوحده مع أي إضافة أو تعديل أو حذف في current_orders.
+  Stream<List<OrderItem>> watchOrders() {
+    return _db
+        .collection(kCurrentOrdersCollection)
+        .orderBy('created_at', descending: true)
+        .snapshots()
+        .map(
+          (snapshot) => [
+            for (final doc in snapshot.docs)
+              OrderItem.fromDocument(doc.id, doc.data()),
+          ],
+        );
+  }
+
+  Future<void> deleteOrder(String id) =>
+      _db.collection(kCurrentOrdersCollection).doc(id).delete();
 }
