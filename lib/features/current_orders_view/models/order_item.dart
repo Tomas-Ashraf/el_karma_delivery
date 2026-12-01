@@ -9,12 +9,15 @@ class OrderItem {
     required this.deliveryMan,
     required this.amount,
     required this.createdAt,
+    this.deliveryManId = '',
     this.status = OrderStatus.pending,
   });
 
   final String id;
   final String reference;
   final String deliveryMan;
+
+  final String deliveryManId;
   final double amount;
   final DateTime createdAt;
   final OrderStatus status;
@@ -25,6 +28,7 @@ class OrderItem {
       id: id,
       reference: (data['reference'] as String?) ?? '',
       deliveryMan: (data['delivery_man_name'] as String?) ?? '',
+      deliveryManId: (data['delivery_man_id'] as String?) ?? '',
       amount: (data['amount'] as num?)?.toDouble() ?? 0,
       createdAt: created is Timestamp ? created.toDate() : DateTime.now(),
     );

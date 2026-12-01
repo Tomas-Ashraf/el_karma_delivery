@@ -39,7 +39,7 @@ class MyApp extends StatelessWidget {
         builder: (context, settings) {
           return MaterialApp.router(
             debugShowCheckedModeBanner: false,
-            title: 'El-Karma PH',
+            title: 'El-Karma Delivery',
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,
             themeMode: settings.themeMode,

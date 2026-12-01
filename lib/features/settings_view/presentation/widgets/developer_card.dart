@@ -1,6 +1,6 @@
 import 'package:el_karma_delivery/constants.dart';
 import 'package:el_karma_delivery/core/utils/app_localization/app_localizations.dart';
-import 'package:el_karma_delivery/core/utils/whatsapp_sender.dart';
+import 'package:el_karma_delivery/core/utils/phone_utils.dart';
 import 'package:el_karma_delivery/features/settings_view/models/about_data.dart';
 import 'package:el_karma_delivery/features/settings_view/presentation/widgets/card_decoration.dart';
 import 'package:flutter/material.dart';
