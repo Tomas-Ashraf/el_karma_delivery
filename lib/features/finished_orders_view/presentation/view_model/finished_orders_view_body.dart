@@ -4,10 +4,39 @@ import 'package:el_karma_delivery/core/utils/styles.dart';
 import 'package:el_karma_delivery/core/utils/time_format.dart';
 import 'package:el_karma_delivery/features/finished_orders_view/manager/cubit/finished_orders_cubit.dart';
 import 'package:el_karma_delivery/features/finished_orders_view/manager/cubit/finished_orders_state.dart';
+import 'package:el_karma_delivery/features/finished_orders_view/models/finished_order.dart';
 import 'package:el_karma_delivery/features/finished_orders_view/presentation/widgets/finished_order_card.dart';
 import 'package:el_karma_delivery/features/finished_orders_view/presentation/widgets/notes_period_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
+class _DeliveryGroup {
+  const _DeliveryGroup(this.id, this.name, this.count);
+
+  final String id;
+  final String name;
+  final int count;
+}
+
+String _keyOf(FinishedOrder o) =>
+    o.deliveryManId.isNotEmpty ? o.deliveryManId : o.deliveryMan;
+
+List<_DeliveryGroup> _buildGroups(List<FinishedOrder> orders) {
+  final names = <String, String>{};
+  final counts = <String, int>{};
+  for (final o in orders) {
+    final key = _keyOf(o);
+    names.putIfAbsent(key, () => o.deliveryMan);
+    counts.update(key, (v) => v + 1, ifAbsent: () => 1);
+  }
+
+  final groups = [
+    for (final e in counts.entries)
+      _DeliveryGroup(e.key, names[e.key] ?? '', e.value),
+  ];
+  groups.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  return groups;
+}
 
 class FinishedOrdersViewBody extends StatefulWidget {
   const FinishedOrdersViewBody({super.key});
@@ -17,6 +46,8 @@ class FinishedOrdersViewBody extends StatefulWidget {
 }
 
 class _FinishedOrdersViewBodyState extends State<FinishedOrdersViewBody> {
+  String? _selectedId;
+
   @override
   void initState() {
     super.initState();
@@ -31,7 +62,9 @@ class _FinishedOrdersViewBodyState extends State<FinishedOrdersViewBody> {
       context,
       initial: cubit.state.period,
     );
-    if (result != null) cubit.loadPeriod(result);
+    if (result == null || !mounted) return;
+    setState(() => _selectedId = null);
+    cubit.loadPeriod(result);
   }
 
   @override
@@ -60,7 +93,13 @@ class _FinishedOrdersViewBodyState extends State<FinishedOrdersViewBody> {
                   children: [
                     _PeriodButton(label: label, onTap: _openPeriod),
                     const SizedBox(height: 12),
-                    Expanded(child: _Content(state: state)),
+                    Expanded(
+                      child: _Content(
+                        state: state,
+                        selectedId: _selectedId,
+                        onSelect: (id) => setState(() => _selectedId = id),
+                      ),
+                    ),
                   ],
                 );
               },
@@ -73,9 +112,15 @@ class _FinishedOrdersViewBodyState extends State<FinishedOrdersViewBody> {
 }
 
 class _Content extends StatelessWidget {
-  const _Content({required this.state});
+  const _Content({
+    required this.state,
+    required this.selectedId,
+    required this.onSelect,
+  });
 
   final FinishedOrdersState state;
+  final String? selectedId;
+  final ValueChanged<String?> onSelect;
 
   @override
   Widget build(BuildContext context) {
@@ -114,10 +159,27 @@ class _Content extends StatelessWidget {
         );
 
       case FinishedOrdersStatus.success:
-        final visible = state.visible;
+        final groups = _buildGroups(state.orders);
+
+        final selected = selectedId == null
+            ? null
+            : groups.where((g) => g.id == selectedId).firstOrNull;
+
+        final byStatus = state.visible;
+        final visible = selected == null
+            ? byStatus
+            : byStatus.where((o) => _keyOf(o) == selected.id).toList();
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            _DeliveryTabs(
+              groups: groups,
+              allCount: state.orders.length,
+              selectedId: selected?.id,
+              onSelect: onSelect,
+            ),
+            const SizedBox(height: 12),
             _FilterBar(selected: state.filter),
             const SizedBox(height: 12),
             Text(
@@ -143,6 +205,64 @@ class _Content extends StatelessWidget {
           ],
         );
     }
+  }
+}
+
+class _DeliveryTabs extends StatelessWidget {
+  const _DeliveryTabs({
+    required this.groups,
+    required this.allCount,
+    required this.selectedId,
+    required this.onSelect,
+  });
+
+  final List<_DeliveryGroup> groups;
+  final int allCount;
+  final String? selectedId;
+  final ValueChanged<String?> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    Widget tab(String label, bool selected, VoidCallback onTap) {
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(end: 8),
+        child: ChoiceChip(
+          label: Text(label),
+          selected: selected,
+          onSelected: (_) => onTap(),
+          selectedColor: kPrimaryBlue.withAlpha(31),
+          showCheckmark: false,
+          labelStyle: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: selected ? kPrimaryBlue : colors.onSurfaceVariant,
+          ),
+          side: BorderSide(
+            color: selected ? kPrimaryBlue : colors.outlineVariant,
+          ),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          tab(
+            '${context.tr('orders.filter_all')} ($allCount)',
+            selectedId == null,
+            () => onSelect(null),
+          ),
+          for (final g in groups)
+            tab(
+              '${g.name} (${g.count})',
+              selectedId == g.id,
+              () => onSelect(g.id),
+            ),
+        ],
+      ),
+    );
   }
 }
 
