@@ -81,6 +81,14 @@ class CurrentOrdersRepo {
         );
   }
 
+  Future<Map<String, String>> getPhones() async {
+    final snapshot = await _db.collection(kUsersCollection).get();
+    return {
+      for (final doc in snapshot.docs)
+        doc.id: ((doc.data()['phone_number'] as String?) ?? '').trim(),
+    };
+  }
+
   Future<void> deleteOrder(String id) =>
       _db.collection(kCurrentOrdersCollection).doc(id).delete();
 }
