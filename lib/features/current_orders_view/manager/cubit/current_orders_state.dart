@@ -16,14 +16,14 @@ class CurrentOrdersState {
 
   final Set<String> processingIds;
 
-  final Map<String, String> phones;
+  final Map<String, List<String>> phones;
   final String? message;
 
   CurrentOrdersState copyWith({
     CurrentOrdersStatus? status,
     List<OrderItem>? orders,
     Set<String>? processingIds,
-    Map<String, String>? phones,
+    Map<String, List<String>>? phones,
     String? message,
   }) => CurrentOrdersState(
     status: status ?? this.status,
