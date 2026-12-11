@@ -46,7 +46,7 @@ class CurrentOrdersViewBody extends StatefulWidget {
 }
 
 class _CurrentOrdersViewBodyState extends State<CurrentOrdersViewBody> {
-  String? _selectedId;
+  ({String id, String name})? _selected;
 
   void _snack(ScaffoldMessengerState m, String text, bool ok) {
     m
@@ -98,7 +98,6 @@ class _CurrentOrdersViewBodyState extends State<CurrentOrdersViewBody> {
   @override
   Widget build(BuildContext context) {
     final screenSize = MediaQuery.of(context).size;
-
     return SafeArea(
       child: Center(
         child: ConstrainedBox(
@@ -110,6 +109,8 @@ class _CurrentOrdersViewBodyState extends State<CurrentOrdersViewBody> {
             ),
             child: BlocBuilder<CurrentOrdersCubit, CurrentOrdersState>(
               builder: (context, state) {
+                final sel = _selected;
+
                 if (state.orders.isEmpty) {
                   if (state.status == CurrentOrdersStatus.loading) {
                     return const Center(child: CircularProgressIndicator());
@@ -136,14 +137,22 @@ class _CurrentOrdersViewBodyState extends State<CurrentOrdersViewBody> {
                       ),
                     );
                   }
-                  return const EmptyState();
+                  if (sel == null) return const EmptyState();
                 }
-
                 final groups = _buildGroups(state.orders);
 
-                final selected = _selectedId == null
+                if (sel != null && !groups.any((g) => g.id == sel.id)) {
+                  groups
+                    ..add(_DeliveryGroup(sel.id, sel.name, const []))
+                    ..sort(
+                      (a, b) =>
+                          a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+                    );
+                }
+
+                final selected = sel == null
                     ? null
-                    : groups.where((g) => g.id == _selectedId).firstOrNull;
+                    : groups.firstWhere((g) => g.id == sel.id);
 
                 final visible = selected?.orders ?? state.orders;
                 final total =
@@ -158,7 +167,11 @@ class _CurrentOrdersViewBodyState extends State<CurrentOrdersViewBody> {
                       phones: state.phones,
                       allCount: state.orders.length,
                       selectedId: selected?.id,
-                      onSelect: (id) => setState(() => _selectedId = id),
+                      onSelect: (g) => setState(
+                        () => _selected = g == null
+                            ? null
+                            : (id: g.id, name: g.name),
+                      ),
                     ),
                     const SizedBox(height: 12),
                     _TotalCard(
@@ -179,27 +192,31 @@ class _CurrentOrdersViewBodyState extends State<CurrentOrdersViewBody> {
                     ),
                     const SizedBox(height: 12),
                     Expanded(
-                      child: RefreshIndicator(
-                        onRefresh: () async =>
-                            context.read<CurrentOrdersCubit>().start(),
-                        child: ListView.separated(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.only(bottom: 8),
-                          itemCount: visible.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 12),
-                          itemBuilder: (context, index) {
-                            final order = visible[index];
-                            return OrderCard(
-                              order: order,
-                              busy: state.processingIds.contains(order.id),
-                              onSuccess: () => _onSuccess(context, order),
-                              onFailed: () => _onFailed(context, order),
-                              onDelete: () => _onDelete(context, order),
-                            );
-                          },
-                        ),
-                      ),
+                      child: visible.isEmpty
+                          ? _DoneMessage(name: selected?.name ?? '')
+                          : RefreshIndicator(
+                              onRefresh: () async =>
+                                  context.read<CurrentOrdersCubit>().start(),
+                              child: ListView.separated(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.only(bottom: 8),
+                                itemCount: visible.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(height: 12),
+                                itemBuilder: (context, index) {
+                                  final order = visible[index];
+                                  return OrderCard(
+                                    order: order,
+                                    busy: state.processingIds.contains(
+                                      order.id,
+                                    ),
+                                    onSuccess: () => _onSuccess(context, order),
+                                    onFailed: () => _onFailed(context, order),
+                                    onDelete: () => _onDelete(context, order),
+                                  );
+                                },
+                              ),
+                            ),
                     ),
                   ],
                 );
@@ -212,7 +229,6 @@ class _CurrentOrdersViewBodyState extends State<CurrentOrdersViewBody> {
   }
 }
 
-/// شريط التابات: الكل + مندوب لكل واحد معاه أوردرات (وأرقامه تحت اسمه).
 class _DeliveryTabs extends StatelessWidget {
   const _DeliveryTabs({
     required this.groups,
@@ -226,7 +242,8 @@ class _DeliveryTabs extends StatelessWidget {
   final Map<String, List<String>> phones;
   final int allCount;
   final String? selectedId;
-  final ValueChanged<String?> onSelect;
+
+  final ValueChanged<_DeliveryGroup?> onSelect;
 
   @override
   Widget build(BuildContext context) {
@@ -283,7 +300,7 @@ class _DeliveryTabs extends StatelessWidget {
               title: '${g.name} (${g.orders.length})',
               numbers: phones[g.id] ?? const [],
               selected: selectedId == g.id,
-              onTap: () => onSelect(g.id),
+              onTap: () => onSelect(g),
             ),
         ],
       ),
@@ -394,6 +411,43 @@ class _TotalCard extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// رسالة مكان القايمة لما المندوب المختار يخلّص كل أوردراته.
+class _DoneMessage extends StatelessWidget {
+  const _DoneMessage({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: kBonusColor.withAlpha(31),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.task_alt_rounded,
+              size: 34,
+              color: kBonusColor,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            context.tr('orders.none_with', args: {'name': name}),
+            style: Styles.textStyle16,
+            textAlign: TextAlign.center,
           ),
         ],
       ),

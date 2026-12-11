@@ -307,6 +307,7 @@
         "orders.delete_message": "هل أنت متأكد من حذف الطلب \"{reference}\"؟ لن يتم نقله إلى الطلبات المنتهية ولا يمكن التراجع عن هذا الإجراء.",
         "orders.deleted": "تم حذف الطلب.",
         "orders.delete_failed": "تعذّر حذف الطلب. حاول مرة أخرى.",
+        "orders.none_with": "تم الانتهاء من كل أوردرات {name}",
         "job.doctor": "دكتور",
         "job.assistant": "مساعد",
         "job.cashier": "كاشير",

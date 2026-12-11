@@ -307,6 +307,7 @@
         "orders.delete_message": "Are you sure you want to delete the order \"{reference}\"? It won't be moved to finished orders and can't be undone.",
         "orders.deleted": "Order deleted.",
         "orders.delete_failed": "Couldn't delete the order. Please try again.",
+        "orders.none_with": "All of {name}'s orders are finished",
         "job.doctor": "Doctor",
         "job.assistant": "Assistant",
         "job.cashier": "Cashier",
